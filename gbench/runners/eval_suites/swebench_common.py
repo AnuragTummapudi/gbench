@@ -2177,27 +2177,29 @@ class _ProgressClock:
             if now < self._last + self.idle_s:
                 return None
             sample = self._relay.server_progress()
+            after = time.monotonic()
             if sample is None:
                 if self.chunked:
                     return self.STALLED
-                self._last = now            # nothing to tell from: look again in idle_s
+                self._last = after          # nothing to tell from: look again in idle_s
                 return None
             self._sample = sample
-            self._confirm_at = now + self._relay.PROGRESS_CONFIRM_S
+            self._confirm_at = after + self._relay.PROGRESS_CONFIRM_S
             return None
         if now < self._confirm_at:
             return None
         sample = self._relay.server_progress()
+        after = time.monotonic()
         if (sample is not None and self._sample is not None
                 and self._relay.server_progressed(self._sample, sample)):
             if self.chunked:            # a whole reply has nothing to show before its end
-                self._relay.note_idle_tolerated(now - self._own)
-            self._last = now
+                self._relay.note_idle_tolerated(after - self._own)
+            self._last = after
             self._sample = None
             self._confirm_at = None
             return None
         if sample is None and not self.chunked:
-            self._last = now
+            self._last = after
             self._sample = None
             self._confirm_at = None
             return None
